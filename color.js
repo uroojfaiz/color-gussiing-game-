@@ -1,7 +1,10 @@
 
+
 const gameContainer = document.getElementById('result');
 const scoreDisplay = document.getElementById('score');
+const highestDisplay = document.getElementById('highest');
 const levelDisplay = document.getElementById('level');
+const targetDisplay = document.getElementById('target');
 const startBtn = document.getElementById('start');
 const nextLevelBtn = document.getElementById('nextlevel');
 
@@ -11,104 +14,124 @@ const levels = {
   3: { name: "Hard", colors: ['pink','blue','green','purple','orange','yellow','brown','skyblue','hotpink','red','aqua','black'] }
 };
 
-let score = 0;
-let targetColor = '';
-let level = 1;
-let isGameRunning = false;
+let score = 0, wrong = 0, targetColor = '', level = 1, isGameRunning = false;
+let highest = localStorage.getItem("highest") || 0;
+let timer, totalSeconds = 0;
+let levelStartTime, levelTimes = {};
 
-function createbox(color){
+highestDisplay.textContent = `Highest: ${highest}`;
+
+// 🎨 Box create
+function createBox(color){
   const box = document.createElement('div');
-  box.classList.add('newdiv');
+  box.className = 'newdiv';
   box.style.backgroundColor = color;
-  box.addEventListener('click', colorchecker);
+  box.onclick = () => checkColor(color);
   gameContainer.appendChild(box);
-  return box;
 }
 
-function colorchecker(event){
+// ✅ Check color
+function checkColor(color){
   if(!isGameRunning) return;
 
-  if(event){
-    const clickedBox = event.target;
-    const clickedColor = window.getComputedStyle(clickedBox).backgroundColor;
+  if(color === targetColor){
+    score++;
+    scoreDisplay.textContent = `Score: ${score}`;
+    if(score % 5 === 0) {
+      isGameRunning = false;
 
-    const tempDiv = document.createElement('div');
-    tempDiv.style.backgroundColor = targetColor;
-    document.body.appendChild(tempDiv);
-    const targetRgb = window.getComputedStyle(tempDiv).backgroundColor;
-    document.body.removeChild(tempDiv);
+      // ⏱ calculate level time
+      let levelTime = Math.floor(performance.now()/1000 - levelStartTime);
+      `levelTimes[Level ${level}] = levelTime`;
 
-    if(clickedColor === targetRgb){
-      score++;
-      scoreDisplay.textContent = `Score : ${score}`;
-      alert('WoW ! You Won 🎉');
-
-      // ✅ 5 sahi hone par next level ka button dikhaye
-      if(score === 5 && level < 3){
-        isGameRunning = false;
+      if(level < 3) {
+        alert(`🎉 Level ${levels[level].name} Clear!\n⏱ Time Taken: ${levelTime}s\nClick Next Level`);
         nextLevelBtn.style.display = "inline-block";
-        alert(`🎯 Congratulations! You cleared Level ${levels[level].name}. Click Next Level to continue.`);
-        return;
+      } else {
+        endGame();
       }
-
-      // ✅ Agar Level 3 complete ho jaye
-      if(score === 5 && level === 3){
-        isGameRunning = false;
-        alert("🏆 Game Over! You completed all levels. 🎉");
-        return;
-      }
-
     } else {
-      alert(`Oops! ${targetColor} Try Again`);
-      return;
+      playRound();
     }
+  } else {
+    wrong++;
+    alert(`❌ Wrong!`);
+    playRound();
   }
+}
 
-  // Naya round
+// ▶ Play round
+function playRound(){
   gameContainer.innerHTML = '';
   const colors = levels[level].colors;
-  targetColor = colors[Math.floor(Math.random() * colors.length)];
- 
+  targetColor = colors[Math.floor(Math.random()*colors.length)];
+  targetDisplay.textContent = `🎯 Time Running...`;
+  colors.forEach(c => createBox(c));
+}
 
-  for(let i = 0; i < colors.length; i++){
-    createbox(colors[i]);
+// ▶ Start Game
+function startGame(){
+  score = wrong = 0; level = 1; isGameRunning = true;
+  scoreDisplay.textContent = "Score: 0";
+  levelDisplay.textContent = `Level: ${levels[level].name}`;
+  targetDisplay.textContent = "🎯 Game Started!";
+  startBtn.style.display = "none"; nextLevelBtn.style.display = "none";
+
+  // Reset times
+  totalSeconds = 0;
+  levelTimes = {};
+  clearInterval(timer);
+
+  // Global timer
+  timer = setInterval(()=>{
+    totalSeconds++;
+    targetDisplay.textContent = `⏳ Time: ${totalSeconds}s`;
+  },1000);
+
+  // Start first level timer
+  levelStartTime = performance.now()/1000;
+  playRound();
+}
+
+// ⏭ Next level
+function goToNextLevel(){
+  level++; isGameRunning = true;
+  scoreDisplay.textContent = `Score: ${score}`;
+  levelDisplay.textContent = `Level: ${levels[level].name}`;
+  nextLevelBtn.style.display = "none";
+
+  // Reset timer for new level start
+  levelStartTime = performance.now()/1000;
+
+  playRound();
+}
+
+// 🏆 End game
+function endGame(){
+  isGameRunning = false;
+  clearInterval(timer);
+
+  if(score > highest){
+    highest = score;
+    localStorage.setItem("highest", highest);
+  }
+  highestDisplay.textContent = `Highest: ${highest}`;
+
+  // Summary message
+  let summary = `🏆 Game Over!\n✔ Correct: ${score}\n❌ Wrong: ${wrong}\nHighest: ${highest}\n\n⏱ Time Summary:\n`;
+  for (let lvl in levelTimes){
+    summary += `${lvl}: ${levelTimes[lvl]}s\n`;
+  }
+  summary += `\nTotal Time: ${totalSeconds}s`;
+
+  alert(summary);
+
+  if(confirm("🔄 New Game?")){
+    startGame();
+  } else {
+    startBtn.style.display = "inline-block";
   }
 }
 
-function startGame(){
-  score = 0;
-  level = 1;
-  isGameRunning = true;
-  scoreDisplay.textContent = "Score : 0";
-  levelDisplay.textContent = ` ${levels[1].name}`;
-  startBtn.style.display = "none";
-  nextLevelBtn.style.display = "none";
-  colorchecker();
-}
-
-function goToNextLevel(){
-  level++;
-  score = 0;
-  isGameRunning = true;
-  scoreDisplay.textContent = 'Score : 0';
-  levelDisplay.textContent = ` ${levels[level].name}`;
-  nextLevelBtn.style.display = "none";
-  colorchecker();
-}
-
-startBtn.addEventListener('click', startGame);
-nextLevelBtn.addEventListener('click', goToNextLevel);
-
-
-// Popup functions
-function showPopup(message) {
-  document.getElementById("popup-message").textContent = message;
-  document.getElementById("popup").style.display = "flex";
-}
-
-function hidePopup() {
-  document.getElementById("popup").style.display = "none";
-}
-
-document.getElementById("popup-btn").addEventListener("click", hidePopup);
-
+startBtn.onclick = startGame;
+nextLevelBtn.onclick = goToNextLevel;

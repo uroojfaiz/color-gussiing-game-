@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,20 +7,17 @@
   <title>Color Guessing Game</title>
 </head>
 <body>
-  <h1>Color Guessing Game</h1>
-  <p id="level"> Easy Level</p>
-  <p id="score">Score : 0</p>
+  <h1>🎨 Color Target Challenge</h1>
+  <p id="level">Level: Easy</p>
+  <p id="score">Score: 0</p>
+  <p id="highest">Highest: 0</p>
+  <h2 id="target">Target: ?</h2>
+
   <button id="start">Start Game</button>
-  <button id="nextlevel" style="display: none;">Next Level</button>
-  <div id="result"></div>
+  <button id="nextlevel" style="display:none;">Next Level</button>
 
+  <div id="result" class="grid"></div>
 
-  <div id="popup" class="popup">
-  <div class="popup-content">
-    <p id="popup-message"></p>
-    <button id="popup-btn">OK</button>
-  </div>
-</div>
-<script src="color.js"></script>
+  <script src="color.js"></script>
 </body>
 </html>
